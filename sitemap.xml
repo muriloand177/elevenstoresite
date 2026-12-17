@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sem domínio definido ainda: ao publicar, troque ./ pela URL absoluta da loja
+     (ex.: https://seudominio.com.br/) e liste as páginas reais. As rotas do site
+     usam hash (#/categoria/...), que buscadores não indexam separadamente. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>./</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

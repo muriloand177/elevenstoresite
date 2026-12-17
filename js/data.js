@@ -25,7 +25,7 @@ export const COLLECTIONS = [...CATEGORIES, ...SPECIAL_COLLECTIONS];
 
 const APPAREL_SIZES = ["P", "M", "G", "GG"];
 
-export const PRODUCTS = [
+const RAW_PRODUCTS = [
   {
     slug: "raquete-de-padel-eleven-carbon-12k",
     name: "Raquete de Padel Eleven Carbon 12K",
@@ -39,7 +39,7 @@ export const PRODUCTS = [
       { label: "Núcleo", value: "EVA Soft" }, { label: "Peso", value: "360 a 375 g" },
       { label: "Nível", value: "Intermediário a avançado" },
     ],
-    sizes: [], isNew: true, bestseller: true,
+    available: true, sizes: [], isNew: true, bestseller: true,
   },
   {
     slug: "raquete-de-padel-eleven-start",
@@ -54,7 +54,7 @@ export const PRODUCTS = [
       { label: "Núcleo", value: "EVA Soft" }, { label: "Peso", value: "345 a 360 g" },
       { label: "Nível", value: "Iniciante" },
     ],
-    sizes: [], isNew: false, bestseller: false,
+    available: true, sizes: [], isNew: false, bestseller: false,
   },
   {
     slug: "raquete-beach-tennis-eleven-mare-12k",
@@ -69,7 +69,7 @@ export const PRODUCTS = [
       { label: "Comprimento", value: "50 cm" }, { label: "Espessura", value: "22 mm" },
       { label: "Peso", value: "330 a 345 g" },
     ],
-    sizes: [], isNew: true, bestseller: true,
+    available: true, sizes: [], isNew: true, bestseller: true,
   },
   {
     slug: "raquete-beach-tennis-eleven-areia-3k",
@@ -84,7 +84,7 @@ export const PRODUCTS = [
       { label: "Comprimento", value: "50 cm" }, { label: "Espessura", value: "22 mm" },
       { label: "Peso", value: "325 a 340 g" },
     ],
-    sizes: [], isNew: false, bestseller: true,
+    available: true, sizes: [], isNew: false, bestseller: true,
   },
   {
     slug: "bolas-de-padel-eleven-tubo-com-3",
@@ -98,7 +98,7 @@ export const PRODUCTS = [
       { label: "Quantidade", value: "3 bolas" }, { label: "Embalagem", value: "Tubo pressurizado" },
       { label: "Uso", value: "Treino e competição" },
     ],
-    sizes: [], isNew: false, bestseller: true,
+    available: true, sizes: [], isNew: false, bestseller: true,
   },
   {
     slug: "raqueteira-de-padel-eleven-pro",
@@ -112,7 +112,7 @@ export const PRODUCTS = [
       { label: "Capacidade", value: "Até 2 raquetes" }, { label: "Bolso para tênis", value: "Sim, ventilado" },
       { label: "Alças", value: "Acolchoadas, tipo mochila" },
     ],
-    sizes: [], isNew: true, bestseller: false,
+    available: true, sizes: [], isNew: true, bestseller: false,
   },
   {
     slug: "camiseta-eleven-dry-masculina",
@@ -126,7 +126,7 @@ export const PRODUCTS = [
       { label: "Tecido", value: "Poliamida com elastano" }, { label: "Proteção", value: "UV 50+" },
       { label: "Modelagem", value: "Regular" },
     ],
-    sizes: APPAREL_SIZES, isNew: true, bestseller: false,
+    available: true, sizes: APPAREL_SIZES, isNew: true, bestseller: false,
   },
   {
     slug: "viseira-eleven-sun",
@@ -139,9 +139,29 @@ export const PRODUCTS = [
     specs: [
       { label: "Tamanho", value: "Único, ajustável" }, { label: "Tecido", value: "Poliéster de secagem rápida" },
     ],
-    sizes: [], isNew: false, bestseller: false,
+    available: true, sizes: [], isNew: false, bestseller: false,
   },
 ];
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const IMAGE_RE = /^(?:assets\/[a-z0-9._-]+|https:\/\/[^\s"'<>]+)$/i;
+
+/** Descarta produto malformado em vez de derrubar a vitrine inteira. */
+function isValidProduct(p) {
+  const ok = p && SLUG_RE.test(p.slug ?? "") && typeof p.name === "string" && p.name.trim()
+    && CATEGORIES.some((c) => c.slug === p.category)
+    && Number.isFinite(p.price) && p.price > 0
+    && (p.compareAt === null || (Number.isFinite(p.compareAt) && p.compareAt > 0))
+    && IMAGE_RE.test(p.image ?? "")
+    && Array.isArray(p.sizes) && p.sizes.every((s) => typeof s === "string" && s.trim())
+    && Array.isArray(p.specs);
+  if (!ok) console.warn("Produto ignorado por dados inválidos:", p?.slug ?? p);
+  return ok;
+}
+
+/** available: false tira o produto da compra (selo Esgotado). Omitido = disponível. */
+export const PRODUCTS = RAW_PRODUCTS.filter(isValidProduct)
+  .map((p) => ({ available: true, ...p }));
 
 export const SORT_OPTIONS = [
   { value: "destaques", label: "Destaques" },

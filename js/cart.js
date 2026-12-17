@@ -8,13 +8,28 @@ export const lineKey = (slug, size) => `${slug}::${size ?? ""}`;
 
 const listeners = new Set();
 
+function validSize(product, size) {
+  if (!product.sizes.length) return size == null;
+  return typeof size === "string" && product.sizes.includes(size);
+}
+
 function load() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((e) => e && typeof e.slug === "string" && getProduct(e.slug) && typeof e.quantity === "number")
-      .map((e) => ({ slug: e.slug, size: typeof e.size === "string" ? e.size : null, quantity: clamp(e.quantity) }));
+    const merged = new Map();
+    for (const e of parsed) {
+      if (!e || typeof e.slug !== "string" || typeof e.quantity !== "number" || !Number.isFinite(e.quantity)) continue;
+      const product = getProduct(e.slug);
+      if (!product || product.available === false) continue;
+      const size = typeof e.size === "string" ? e.size : null;
+      if (!validSize(product, size)) continue;
+      const key = lineKey(e.slug, size);
+      const found = merged.get(key);
+      if (found) found.quantity = clamp(found.quantity + e.quantity);
+      else merged.set(key, { slug: e.slug, size, quantity: clamp(e.quantity) });
+    }
+    return [...merged.values()];
   } catch {
     return [];
   }
@@ -55,10 +70,18 @@ export function getSubtotal() {
 }
 
 export function addItem(slug, size, quantity = 1) {
+  const product = getProduct(slug);
+  if (!product || product.available === false || !validSize(product, size ?? null)) return false;
   const key = lineKey(slug, size);
   const found = entries.find((e) => lineKey(e.slug, e.size) === key);
   if (found) found.quantity = clamp(found.quantity + quantity);
-  else entries.push({ slug, size, quantity: clamp(quantity) });
+  else entries.push({ slug, size: size ?? null, quantity: clamp(quantity) });
+  save();
+  return true;
+}
+
+export function clearCart() {
+  entries = [];
   save();
 }
 
