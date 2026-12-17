@@ -1,8 +1,9 @@
 import {
   STORE, CATEGORIES, COLLECTIONS, PRODUCTS, SORT_OPTIONS,
   getProduct, getCollection, getCollectionProducts, getCategoryName,
-  parseSortOrder, searchProducts, sortProducts,
+  parseSortOrder, replaceCatalog, searchProducts, sortProducts,
 } from "./data.js";
+import { fetchSupabaseCatalog } from "./catalogo-supabase.js";
 import {
   FREE_SHIPPING_FROM, MAX_INSTALLMENTS, PIX_DISCOUNT,
   formatBRL, pixPrice, installments, installmentOptions, discountPercent,
@@ -10,7 +11,7 @@ import {
 } from "./pricing.js";
 import {
   MAX_QUANTITY, addItem, clearCart, getCount, getLines, getSubtotal,
-  removeItem, setQuantity, subscribe,
+  refreshCart, removeItem, setQuantity, subscribe,
 } from "./cart.js";
 import { buildOrderMessage, whatsappHelpUrl, whatsappUrl } from "./whatsapp.js";
 
@@ -756,3 +757,15 @@ subscribe(() => {
 });
 window.addEventListener("hashchange", navigate);
 render(true);
+
+/* Catálogo da gestão (Supabase): a página já abriu com o catálogo de
+   data.js; se a view pública trouxer produtos, troca e re-renderiza
+   a rota atual sem voltar ao topo. Falha/vazio = fica como está. */
+fetchSupabaseCatalog().then((products) => {
+  if (!products || !replaceCatalog(products)) return;
+  refreshCart();
+  // Não interrompe quem já está digitando no formulário do pedido:
+  // os valores do carrinho são recalculados na hora do envio.
+  if (document.activeElement?.closest("#checkout-form")) return;
+  render(false);
+});
