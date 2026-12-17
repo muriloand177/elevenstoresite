@@ -187,10 +187,11 @@ button, input, select, textarea { font: inherit; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 @media (min-width: 768px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem 1.5rem; } }
+@media (min-width: 1280px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem 1.25rem; } }
 .card { display: flex; flex-direction: column; min-width: 0; }
 .card-media { position: relative; display: block; overflow: hidden; border-radius: var(--radius); background: var(--surface); }
-.card-media img { width: 100%; aspect-ratio: 1; object-fit: cover; transition: transform 0.5s; }
-.card:hover .card-media img { transform: scale(1.05); }
+.card-media img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; padding: 0.75rem; transition: transform 0.5s; }
+.card:hover .card-media img { transform: scale(1.03); }
 .badges { position: absolute; top: 0.5rem; left: 0.5rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
 .badge { padding: 0.25rem 0.5rem; border-radius: 2px; font-size: 0.75rem; font-weight: 700; }
 .badge-sale { background: var(--highlight); color: var(--highlight-foreground); }
@@ -224,7 +225,7 @@ button, input, select, textarea { font: inherit; }
 .pdp { display: grid; gap: 2rem; margin-top: 1.5rem; }
 @media (min-width: 1024px) { .pdp { grid-template-columns: 1fr 1fr; gap: 3rem; } }
 .pdp-media { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--surface); }
-.pdp-media img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.pdp-media img { width: 100%; aspect-ratio: 1; object-fit: contain; padding: 1.5rem; }
 .pdp-media .badge { position: absolute; top: 0.75rem; left: 0.75rem; font-size: 0.9rem; }
 .pdp-info h1 { margin: 0.25rem 0 0.5rem; font-size: 1.75rem; line-height: 1.2; }
 @media (min-width: 640px) { .pdp-info h1 { font-size: 2.1rem; } }
