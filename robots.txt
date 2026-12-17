@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://muriloand177.github.io/elevenstoresite/sitemap.xml
+Sitemap: https://elevenstoresite.vercel.app/sitemap.xml
