@@ -160,8 +160,24 @@ function isValidProduct(p) {
 }
 
 /** available: false tira o produto da compra (selo Esgotado). Omitido = disponível. */
-export const PRODUCTS = RAW_PRODUCTS.filter(isValidProduct)
+export let PRODUCTS = RAW_PRODUCTS.filter(isValidProduct)
   .map((p) => ({ available: true, ...p }));
+
+/**
+ * Troca o catálogo manual pelo catálogo da gestão (Supabase, ver
+ * catalogo-supabase.js), já mapeado para este mesmo formato.
+ * Só troca se vier pelo menos 1 produto válido: lista vazia ou
+ * inválida mantém o catálogo atual, para o site nunca ficar em
+ * branco. Retorna true se trocou.
+ */
+export function replaceCatalog(products) {
+  if (!Array.isArray(products)) return false;
+  const valid = products.filter(isValidProduct)
+    .map((p) => ({ available: true, ...p }));
+  if (valid.length === 0) return false;
+  PRODUCTS = valid;
+  return true;
+}
 
 export const SORT_OPTIONS = [
   { value: "destaques", label: "Destaques" },

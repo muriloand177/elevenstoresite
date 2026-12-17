@@ -80,6 +80,22 @@ export function addItem(slug, size, quantity = 1) {
   return true;
 }
 
+/**
+ * Revalida o carrinho depois que o catálogo é trocado pelo da gestão
+ * (catalogo-supabase.js): tira item que sumiu do catálogo, ficou
+ * esgotado ou cujo tamanho não existe mais. Retorna true se mudou.
+ */
+export function refreshCart() {
+  const before = entries.length;
+  entries = entries.filter((e) => {
+    const product = getProduct(e.slug);
+    return product && product.available !== false && validSize(product, e.size);
+  });
+  if (entries.length === before) return false;
+  save();
+  return true;
+}
+
 export function clearCart() {
   entries = [];
   save();
