@@ -7,8 +7,7 @@ export function buildOrderMessage(lines, customer) {
   const subtotal = round2(lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
   const items = lines.map((l) => {
     const size = l.size ? ` (tam. ${l.size})` : "";
-    const code = l.slug ? ` [cód. ${l.slug}]` : "";
-    return `• ${l.quantity}x ${l.name}${size}${code}: ${formatBRL(round2(l.unitPrice * l.quantity))}`;
+    return `• ${l.quantity}x ${l.name}${size}: ${formatBRL(round2(l.unitPrice * l.quantity))}`;
   });
 
   let paymentLine;
@@ -21,8 +20,18 @@ export function buildOrderMessage(lines, customer) {
       : `Pagamento: cartão de crédito em ${plan.count}x de ${formatBRL(plan.value)} sem juros (total: ${formatBRL(plan.total)})`;
   }
 
+  const name = customer.name.trim();
+  const city = customer.city.trim();
+  const intro = name && city
+    ? `Olá, ${STORE.name}! 🏓 Sou ${name}, de ${city}, e quero fechar esse pedido:`
+    : name
+      ? `Olá, ${STORE.name}! 🏓 Sou ${name} e quero fechar esse pedido:`
+      : city
+        ? `Olá, ${STORE.name}! 🏓 Sou de ${city} e quero fechar esse pedido:`
+        : `Olá, ${STORE.name}! 🏓 Quero fechar esse pedido:`;
+
   const parts = [
-    `Olá! Quero fazer um pedido na ${STORE.name}:`,
+    intro,
     "",
     ...items,
     "",
@@ -30,11 +39,8 @@ export function buildOrderMessage(lines, customer) {
     paymentLine,
     hasFreeShipping(subtotal) ? "Frete: grátis" : "Frete: a combinar",
     "Pedido sujeito à confirmação de estoque pela loja.",
-    "",
-    `Nome: ${customer.name.trim()}`,
   ];
-  if (customer.city.trim()) parts.push(`Cidade: ${customer.city.trim()}`);
-  if (customer.notes.trim()) parts.push(`Observações: ${customer.notes.trim()}`);
+  if (customer.notes.trim()) parts.push("", `Observações: ${customer.notes.trim()}`);
   return parts.join("\n");
 }
 
