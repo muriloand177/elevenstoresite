@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Ao publicar com domínio próprio, troque pela URL absoluta do sitemap.
-Sitemap: sitemap.xml
+Sitemap: https://muriloand177.github.io/elevenstoresite/sitemap.xml
