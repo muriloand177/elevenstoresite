@@ -5,11 +5,11 @@ import {
 } from "./data.js";
 import {
   FREE_SHIPPING_FROM, MAX_INSTALLMENTS, PIX_DISCOUNT,
-  formatBRL, pixPrice, installments, discountPercent,
+  formatBRL, pixPrice, installments, installmentOptions, discountPercent,
   hasFreeShipping, missingForFreeShipping, round2,
 } from "./pricing.js";
 import {
-  MAX_QUANTITY, addItem, getCount, getLines, getSubtotal,
+  MAX_QUANTITY, addItem, clearCart, getCount, getLines, getSubtotal,
   removeItem, setQuantity, subscribe,
 } from "./cart.js";
 import { buildOrderMessage, whatsappHelpUrl, whatsappUrl } from "./whatsapp.js";
@@ -53,6 +53,8 @@ let slideIndex = 0;
 let slideTimer = null;
 let autoPlay = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let toastTimer = null;
+let lastFocused = null;
+let orderSent = false;
 
 /* ---------- Utilitários de página ---------- */
 
@@ -85,20 +87,24 @@ function toast(message) {
 function productCard(p) {
   const parcel = installments(p.price);
   const off = p.compareAt ? discountPercent(p.price, p.compareAt) : 0;
-  const action = p.sizes.length
-    ? `<a class="btn btn-outline" href="#/produto/${p.slug}">Escolher tamanho</a>`
-    : `<button class="btn btn-primary" data-add="${p.slug}">Comprar</button>`;
+  const soldOut = p.available === false;
+  const action = soldOut
+    ? `<button class="btn btn-primary" disabled aria-disabled="true">Esgotado</button>`
+    : p.sizes.length
+      ? `<a class="btn btn-outline" href="#/produto/${esc(p.slug)}">Escolher tamanho</a>`
+      : `<button class="btn btn-primary" data-add="${esc(p.slug)}">Comprar</button>`;
   return `
     <article class="card">
-      <a class="card-media" href="#/produto/${p.slug}">
-        <img src="${p.image}" alt="${esc(p.name)}" loading="lazy" width="1024" height="1024" />
+      <a class="card-media" href="#/produto/${esc(p.slug)}">
+        <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" width="1024" height="1024" />
         <span class="badges">
+          ${soldOut ? `<span class="badge badge-soldout">Esgotado</span>` : ""}
           ${off ? `<span class="badge badge-sale">-${off}% OFF</span>` : ""}
           ${p.isNew ? `<span class="badge badge-ink">Lançamento</span>` : ""}
         </span>
       </a>
       <div class="card-body">
-        <h3><a href="#/produto/${p.slug}">${esc(p.name)}</a></h3>
+        <h3><a href="#/produto/${esc(p.slug)}">${esc(p.name)}</a></h3>
         <div class="price-stack">
           ${p.compareAt ? `<s>${formatBRL(p.compareAt)}</s>` : ""}
           <strong class="price">${formatBRL(p.price)}</strong>
@@ -116,7 +122,7 @@ const shelf = (title, slug, products) => `
   <section class="container shelf">
     <div class="shelf-head">
       <h2 class="display-title">${esc(title)}</h2>
-      <a href="#/categoria/${slug}">Ver tudo →</a>
+      <a href="#/categoria/${esc(slug)}">Ver tudo →</a>
     </div>
     ${grid(products)}
   </section>`;
@@ -143,13 +149,13 @@ function heroHtml() {
       <div class="hero-track">
         ${SLIDES.map((s, i) => `
           <div class="slide${i === 0 ? " is-active" : ""}" aria-hidden="${i !== 0}">
-            <img src="${s.image}" alt="${esc(s.alt)}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} />
+            <img src="${esc(s.image)}" alt="${esc(s.alt)}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} />
             <div class="slide-text container">
               <div class="slide-box">
                 <p class="eyebrow">${esc(s.eyebrow)}</p>
                 <h2 class="display-title">${esc(s.title)}</h2>
                 <p>${esc(s.text)}</p>
-                <a class="btn btn-highlight" href="#/categoria/${s.slug}">${esc(s.cta)}</a>
+                <a class="btn btn-highlight" href="#/categoria/${esc(s.slug)}">${esc(s.cta)}</a>
               </div>
             </div>
           </div>`).join("")}
@@ -190,7 +196,7 @@ function renderHeader() {
     { slug: "lancamentos", name: "Lançamentos", sale: false },
     { slug: "ofertas", name: "Ofertas", sale: true },
   ]
-    .map((l) => `<li><a class="nav-link${l.sale ? " nav-sale" : ""}" href="#/categoria/${l.slug}">${esc(l.name)}</a></li>`)
+    .map((l) => `<li><a class="nav-link${l.sale ? " nav-sale" : ""}" href="#/categoria/${esc(l.slug)}">${esc(l.name)}</a></li>`)
     .join("");
 
   header.innerHTML = `
@@ -227,7 +233,7 @@ function renderFooter() {
       </div>
       <nav aria-label="Rodapé">
         <h2>Categorias</h2>
-        <ul>${COLLECTIONS.map((c) => `<li><a href="#/categoria/${c.slug}">${esc(c.name)}</a></li>`).join("")}</ul>
+        <ul>${COLLECTIONS.map((c) => `<li><a href="#/categoria/${esc(c.slug)}">${esc(c.name)}</a></li>`).join("")}</ul>
       </nav>
       <div>
         <h2>Atendimento</h2>
@@ -257,7 +263,7 @@ function renderDrawer() {
     : `<ul class="drawer-lines">
          ${lines.map((l) => `
            <li class="drawer-line">
-             <img src="${l.product.image}" alt="" />
+             <img src="${esc(l.product.image)}" alt="" />
              <div>
                <p class="line-name">${esc(l.product.name)}</p>
                ${l.size ? `<p class="muted">Tamanho ${esc(l.size)}</p>` : ""}
@@ -281,7 +287,7 @@ function renderDrawer() {
 
   drawer.innerHTML = `
     <div class="drawer-overlay" data-action="cart-close"></div>
-    <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="Seu carrinho">
+    <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="Seu carrinho" tabindex="-1">
       <header class="drawer-head">
         <h2>Seu carrinho</h2>
         <button class="icon-btn" data-action="cart-close" aria-label="Fechar carrinho">✕</button>
@@ -292,8 +298,11 @@ function renderDrawer() {
 }
 
 function setCartOpen(open) {
+  if (open && !cartOpen) lastFocused = document.activeElement;
   cartOpen = open;
   renderDrawer();
+  if (open) drawer.querySelector(".drawer-panel")?.focus();
+  else if (lastFocused?.isConnected) lastFocused.focus();
 }
 
 function toggleMenu() {
@@ -322,8 +331,8 @@ function homeView() {
     </section>
     <section class="container promos" aria-label="Campanhas">
       ${PROMOS.map((p) => `
-        <a class="promo" href="#/categoria/${p.slug}">
-          <img src="${p.image}" alt="${esc(p.alt)}" loading="lazy" />
+        <a class="promo" href="#/categoria/${esc(p.slug)}">
+          <img src="${esc(p.image)}" alt="${esc(p.alt)}" loading="lazy" />
           <div class="promo-text">
             <p class="eyebrow">${esc(p.label)}</p>
             <p class="display-title promo-title">${esc(p.title)}</p>
@@ -354,8 +363,8 @@ function categoryView(slug, params) {
         <div class="sort">
           <span>${products.length} ${products.length === 1 ? "produto" : "produtos"}</span>
           <label>Ordenar
-            <select data-sort="${slug}">
-              ${SORT_OPTIONS.map((o) => `<option value="${o.value}"${o.value === order ? " selected" : ""}>${o.label}</option>`).join("")}
+            <select data-sort="${esc(slug)}">
+              ${SORT_OPTIONS.map((o) => `<option value="${esc(o.value)}"${o.value === order ? " selected" : ""}>${o.label}</option>`).join("")}
             </select>
           </label>
         </div>
@@ -379,10 +388,11 @@ function productView(slug) {
     .slice(0, 4);
   const question = whatsappUrl(`Olá! Tenho uma dúvida sobre o produto "${p.name}" da ${STORE.name}.`);
 
+  const soldOut = p.available === false;
   const sizes = p.sizes.length
     ? `<fieldset class="sizes">
          <legend>Tamanho</legend>
-         ${p.sizes.map((s) => `<button class="size-btn${productChoice.size === s ? " is-selected" : ""}" data-size="${s}" aria-pressed="${productChoice.size === s}">${s}</button>`).join("")}
+         ${p.sizes.map((s) => `<button class="size-btn${productChoice.size === s ? " is-selected" : ""}" data-size="${esc(s)}" aria-pressed="${productChoice.size === s}">${esc(s)}</button>`).join("")}
          <p id="size-error" class="error" hidden>Escolha um tamanho para continuar.</p>
        </fieldset>`
     : "";
@@ -391,13 +401,14 @@ function productView(slug) {
     <div class="container page">
       <nav class="crumbs">
         <a href="#/">Início</a> /
-        <a href="#/categoria/${p.category}">${esc(getCategoryName(p.category))}</a> /
+        <a href="#/categoria/${esc(p.category)}">${esc(getCategoryName(p.category))}</a> /
         <span>${esc(p.name)}</span>
       </nav>
 
       <div class="pdp">
         <div class="pdp-media">
-          <img src="${p.image}" alt="${esc(p.name)}" width="1024" height="1024" fetchpriority="high" />
+          <img src="${esc(p.image)}" alt="${esc(p.name)}" width="1024" height="1024" fetchpriority="high" />
+          ${soldOut ? `<span class="badge badge-soldout">Esgotado</span>` : ""}
           ${off ? `<span class="badge badge-sale">-${off}% OFF</span>` : ""}
         </div>
         <div class="pdp-info">
@@ -417,7 +428,7 @@ function productView(slug) {
               <span id="pqty">${productChoice.qty}</span>
               <button data-pqty="1" aria-label="Aumentar quantidade">+</button>
             </div>
-            <button class="btn btn-primary btn-grow" data-add-product>Adicionar ao carrinho</button>
+            <button class="btn btn-primary btn-grow" data-add-product ${soldOut ? "disabled aria-disabled=\"true\"" : ""}>${soldOut ? "Esgotado" : "Adicionar ao carrinho"}</button>
           </div>
           <a class="btn btn-whatsapp-outline btn-block" href="${question}" target="_blank" rel="noopener" style="margin-top:0.75rem">
             Tirar dúvida pelo WhatsApp
@@ -425,6 +436,7 @@ function productView(slug) {
           <ul class="perks">
             <li>Frete grátis em compras acima de ${formatBRL(FREE_SHIPPING_FROM)}</li>
             <li>Pagamento combinado pelo WhatsApp: Pix ou cartão</li>
+            <li>Pedido confirmado pela loja conforme o estoque</li>
           </ul>
         </div>
       </div>
@@ -460,14 +472,14 @@ function searchView(q) {
         : `<div class="box">
              <p><strong>${q ? "Não encontramos nada com esse termo." : "Ou navegue pelas categorias:"}</strong></p>
              <ul class="chips">
-               ${CATEGORIES.map((c) => `<li><a class="chip" href="#/categoria/${c.slug}">${esc(c.name)}</a></li>`).join("")}
+               ${CATEGORIES.map((c) => `<li><a class="chip" href="#/categoria/${esc(c.slug)}">${esc(c.name)}</a></li>`).join("")}
              </ul>
            </div>`}
     </div>`;
 }
 
 const payButton = (value, label) =>
-  `<button type="button" class="pay${cartPayment === value ? " is-selected" : ""}" data-pay="${value}" aria-pressed="${cartPayment === value}">${label}</button>`;
+  `<button type="button" class="pay${cartPayment === value ? " is-selected" : ""}" data-pay="${esc(value)}" aria-pressed="${cartPayment === value}">${label}</button>`;
 
 function totalsHtml() {
   const subtotal = getSubtotal();
@@ -486,10 +498,28 @@ function totalsHtml() {
     </dl>`;
 }
 
+function installmentFieldHtml() {
+  if (cartPayment !== "cartao") return "";
+  const options = installmentOptions(getSubtotal())
+    .map((o) => `<option value="${o.count}">${o.count}x de ${formatBRL(o.value)} sem juros</option>`)
+    .join("");
+  return `<label>Parcelas no cartão
+            <select name="installments">${options}</select>
+          </label>`;
+}
+
 function cartView() {
   setPage(`Carrinho | ${STORE.name}`, "Confira seu pedido e finalize pelo WhatsApp.", true);
   const lines = getLines();
   if (lines.length === 0) {
+    if (orderSent) {
+      return `
+      <div class="container page center">
+        <h1 class="display-title">Pedido enviado!</h1>
+        <p class="muted">Confira o WhatsApp: é só apertar “enviar” por lá. A loja confirma o pedido conforme o estoque.</p>
+        <a class="btn btn-primary" href="#/">Ver produtos</a>
+      </div>`;
+    }
     return `
       <div class="container page center">
         <h1 class="display-title">Seu carrinho está vazio</h1>
@@ -504,9 +534,9 @@ function cartView() {
         <ul class="cart-list">
           ${lines.map((l) => `
             <li class="cart-row">
-              <a href="#/produto/${l.product.slug}"><img src="${l.product.image}" alt="${esc(l.product.name)}" /></a>
+              <a href="#/produto/${esc(l.product.slug)}"><img src="${esc(l.product.image)}" alt="${esc(l.product.name)}" /></a>
               <div>
-                <a class="line-name" href="#/produto/${l.product.slug}">${esc(l.product.name)}</a>
+                <a class="line-name" href="#/produto/${esc(l.product.slug)}">${esc(l.product.name)}</a>
                 <p class="muted">${l.size ? `Tamanho ${esc(l.size)} · ` : ""}${formatBRL(l.product.price)} cada</p>
                 <div class="line-actions">
                   ${stepper(l.key, l.quantity, l.product.name)}
@@ -519,7 +549,7 @@ function cartView() {
 
         <form id="checkout-form" class="checkout-form" novalidate>
           <h2>Finalizar pelo WhatsApp</h2>
-          <p class="muted">Enviamos seu pedido pronto para a loja. Pagamento e entrega são combinados na conversa.</p>
+          <p class="muted">Enviamos seu pedido pronto para a loja. Pagamento e entrega são combinados na conversa, e o pedido é confirmado pela loja conforme o estoque.</p>
           <label>Seu nome
             <input name="name" maxlength="80" autocomplete="name" />
           </label>
@@ -534,6 +564,7 @@ function cartView() {
               ${payButton("cartao", "Cartão")}
             </div>
           </fieldset>
+          <div id="installment-field">${installmentFieldHtml()}</div>
           <label>Observações <small>(opcional)</small>
             <textarea name="notes" maxlength="300" rows="3"></textarea>
           </label>
@@ -597,21 +628,31 @@ function submitOrder(form) {
     if (err) err.hidden = false;
     return;
   }
+  const lines = getLines().filter((l) => l.product.available !== false);
+  if (lines.length === 0) return;
   const message = buildOrderMessage(
-    getLines().map((l) => ({ name: l.product.name, size: l.size, quantity: l.quantity, unitPrice: l.product.price })),
+    lines.map((l) => ({ slug: l.product.slug, name: l.product.name, size: l.size, quantity: l.quantity, unitPrice: l.product.price })),
     {
       name,
       city: String(data.get("city") ?? ""),
       payment: cartPayment,
+      installments: Number(data.get("installments") ?? 1),
       notes: String(data.get("notes") ?? ""),
     },
   );
-  window.open(whatsappUrl(message), "_blank", "noopener,noreferrer");
+  const opened = window.open(whatsappUrl(message), "_blank", "noopener,noreferrer");
+  if (!opened) {
+    toast("Permita pop-ups para abrir o WhatsApp e concluir o pedido.");
+    return;
+  }
+  orderSent = true;
+  clearCart();
+  toast("Pedido enviado! Confira o WhatsApp.");
 }
 
 function addFromProductPage() {
   const p = getProduct(productChoice.slug);
-  if (!p) return;
+  if (!p || p.available === false) return;
   if (p.sizes.length && !productChoice.size) {
     const err = $("#size-error");
     if (err) err.hidden = false;
@@ -640,8 +681,7 @@ document.addEventListener("click", (e) => {
     autoPlay ? startSlides() : stopSlides();
   } else if (d.add !== undefined) {
     const p = getProduct(d.add);
-    addItem(d.add, null, 1);
-    toast(`Adicionado ao carrinho: ${p.name}`);
+    if (p && addItem(d.add, null, 1)) toast(`Adicionado ao carrinho: ${p.name}`);
   } else if (d.remove !== undefined) removeItem(d.remove);
   else if (d.qty !== undefined) {
     const line = getLines().find((l) => l.key === d.qty);
@@ -661,6 +701,8 @@ document.addEventListener("click", (e) => {
     });
     const totals = $("#cart-totals");
     if (totals) totals.innerHTML = totalsHtml();
+    const field = $("#installment-field");
+    if (field) field.innerHTML = installmentFieldHtml();
   } else if (d.size !== undefined) {
     productChoice.size = d.size;
     document.querySelectorAll("[data-size]").forEach((b) => {
@@ -692,6 +734,15 @@ document.addEventListener("submit", (e) => {
   } else if (e.target.id === "checkout-form") {
     e.preventDefault();
     submitOrder(e.target);
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (cartOpen) setCartOpen(false);
+  else if ($("#main-nav")?.classList.contains("open")) {
+    closeMenu();
+    $("[data-action='menu']")?.focus();
   }
 });
 

@@ -330,3 +330,11 @@ a.line-name:hover { color: var(--primary); }
   font-weight: 600; transform: translate(-50%, 150%); transition: transform 0.3s;
 }
 .toast.show { transform: translate(-50%, 0); }
+
+/* Quick wins: foco visível, esgotado e seletor de parcelas */
+:focus-visible { outline: 3px solid var(--highlight, #f59e0b); outline-offset: 2px; }
+.badge-soldout { background: #3f3f46; color: #fff; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.checkout-form select { width: 100%; min-height: 2.75rem; padding: 0 0.5rem; border: 1px solid var(--input); border-radius: var(--radius); background: #fff; color: var(--foreground); }
+.drawer-panel:focus { outline: none; }
+.drawer-panel:focus-visible { outline: 3px solid var(--highlight, #f59e0b); outline-offset: -3px; }

@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { installments, installmentsFor, installmentOptions, pixPrice, maxInstallments } from "../js/pricing.js";
+
+test("parcelas somam exatamente o total", () => {
+  for (const price of [59.9, 149.9, 449, 749, 1099.9, 1999, 1234.56]) {
+    for (const opt of installmentOptions(price)) {
+      const sum = Math.round(opt.values.reduce((a, b) => a + b, 0) * 100) / 100;
+      assert.equal(sum, Math.round(price * 100) / 100, `${price} em ${opt.count}x`);
+    }
+  }
+});
+
+test("respeita parcela mínima e teto de 12x", () => {
+  assert.equal(maxInstallments(59.9), 1);
+  assert.equal(installments(1999).count, 12);
+  assert.equal(installmentsFor(100, 12).count, 3); // mínimo de R$ 30
+});
+
+test("pix aplica 10% com arredondamento", () => {
+  assert.equal(pixPrice(100), 90);
+  assert.equal(pixPrice(59.9), 53.91);
+});
