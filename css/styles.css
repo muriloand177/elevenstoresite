@@ -228,6 +228,11 @@ button, input, select, textarea { font: inherit; }
 .badge { padding: 0.25rem 0.5rem; border-radius: 2px; font-size: 0.75rem; font-weight: 700; }
 .badge-sale { background: var(--highlight); color: var(--highlight-foreground); }
 .badge-ink { background: var(--ink); color: var(--ink-foreground); font-weight: 600; }
+/* Esgotado: imagem cinza, sem selos, botão cinza bem visível */
+.card.is-soldout .card-media img, .pdp-media.is-soldout img { filter: grayscale(1); opacity: 0.55; }
+.card.is-soldout:hover .card-media img { transform: none; }
+.btn-soldout { background: oklch(0.45 0.01 215); color: oklch(0.99 0 0); cursor: not-allowed; }
+.btn-soldout:hover { opacity: 1; }
 .card-body { display: flex; flex: 1; width: 100%; flex-direction: column; align-items: center; padding-top: 0.75rem; }
 .card h3 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 600; line-height: 1.25; }
 .card h3 a:hover { color: var(--primary); }

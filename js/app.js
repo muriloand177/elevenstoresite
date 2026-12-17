@@ -90,19 +90,18 @@ function productCard(p) {
   const off = p.compareAt ? discountPercent(p.price, p.compareAt) : 0;
   const soldOut = p.available === false;
   const action = soldOut
-    ? `<button class="btn btn-primary" disabled aria-disabled="true">Esgotado</button>`
+    ? `<button class="btn btn-soldout" disabled aria-disabled="true">Esgotado</button>`
     : p.sizes.length
       ? `<a class="btn btn-outline" href="#/produto/${esc(p.slug)}">Escolher tamanho</a>`
       : `<button class="btn btn-primary" data-add="${esc(p.slug)}">Comprar</button>`;
   return `
-    <article class="card">
+    <article class="card${soldOut ? " is-soldout" : ""}">
       <a class="card-media" href="#/produto/${esc(p.slug)}">
         <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" width="1024" height="1024" />
-        <span class="badges">
-          ${soldOut ? `<span class="badge badge-soldout">Esgotado</span>` : ""}
+        ${soldOut ? "" : `<span class="badges">
           ${off ? `<span class="badge badge-sale">-${off}% OFF</span>` : ""}
           ${p.isNew ? `<span class="badge badge-ink">Lançamento</span>` : ""}
-        </span>
+        </span>`}
       </a>
       <div class="card-body">
         <h3><a href="#/produto/${esc(p.slug)}">${esc(p.name)}</a></h3>
@@ -406,13 +405,12 @@ function productView(slug) {
       </nav>
 
       <div class="pdp">
-        <div class="pdp-media">
+        <div class="pdp-media${soldOut ? " is-soldout" : ""}">
           <img src="${esc(p.image)}" alt="${esc(p.name)}" width="1024" height="1024" fetchpriority="high" />
-          ${soldOut ? `<span class="badge badge-soldout">Esgotado</span>` : ""}
-          ${off ? `<span class="badge badge-sale">-${off}% OFF</span>` : ""}
+          ${!soldOut && off ? `<span class="badge badge-sale">-${off}% OFF</span>` : ""}
         </div>
         <div class="pdp-info">
-          ${p.isNew ? `<p class="eyebrow-dark">Lançamento</p>` : ""}
+          ${p.isNew && !soldOut ? `<p class="eyebrow-dark">Lançamento</p>` : ""}
           <h1 class="display-title">${esc(p.name)}</h1>
           <p class="muted">${esc(p.summary)}</p>
           <div class="price-box">
@@ -428,7 +426,7 @@ function productView(slug) {
               <span id="pqty">${productChoice.qty}</span>
               <button data-pqty="1" aria-label="Aumentar quantidade">+</button>
             </div>
-            <button class="btn btn-primary btn-grow" data-add-product ${soldOut ? "disabled aria-disabled=\"true\"" : ""}>${soldOut ? "Esgotado" : "Adicionar ao carrinho"}</button>
+            <button class="btn ${soldOut ? "btn-soldout" : "btn-primary"} btn-grow" data-add-product ${soldOut ? "disabled aria-disabled=\"true\"" : ""}>${soldOut ? "Esgotado" : "Adicionar ao carrinho"}</button>
           </div>
           <a class="btn btn-whatsapp-outline btn-block" href="${question}" target="_blank" rel="noopener" style="margin-top:0.75rem">
             Tirar dúvida pelo WhatsApp
