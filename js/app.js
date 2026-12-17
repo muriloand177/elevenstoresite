@@ -229,7 +229,6 @@ function renderFooter() {
     <div class="container footer-grid">
       <div>
         <img class="footer-logo" src="assets/logo-escuro.png" alt="${esc(STORE.name)}" />
-        <p>${esc(STORE.description)}</p>
       </div>
       <nav aria-label="Rodapé">
         <h2>Categorias</h2>
