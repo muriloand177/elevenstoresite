@@ -1,0 +1,12 @@
+ElevenStore - site estático (HTML, CSS e JavaScript puro)
+
+Como rodar localmente:
+- Não abra o index.html com duplo clique (o navegador bloqueia os módulos JS).
+- VS Code: instale a extensão "Live Server" e clique em "Go Live" no index.html.
+- Terminal: dentro desta pasta, rode "npx serve ." e abra o endereço mostrado.
+
+Como publicar sem custo:
+- Netlify Drop: arraste a pasta descompactada em https://app.netlify.com/drop
+- GitHub Pages: suba estes arquivos num repositório e ative Pages na branch principal.
+
+Para trocar o WhatsApp, preços ou produtos, edite js/data.js e js/pricing.js.
