@@ -37,7 +37,7 @@ const BENEFITS = [
 ];
 
 const PROMOS = [
-  { image: "assets/promo-padel.jpg", alt: "Jogador de padel segurando a raquete em quadra à noite", label: "Padel", title: "Controle e potência", slug: "raquetes-de-padel" },
+  { image: "assets/promo-padel-quadra.svg", alt: "Raquetes de padel cruzadas e bolinhas sobre a quadra azul", label: "Padel", title: "Controle e potência", slug: "raquetes-de-padel" },
   { image: "assets/promo-beach-areia.svg", alt: "Raquete de beach tennis e bolinhas sobre a areia", label: "Beach Tennis", title: "Feitas para a areia", slug: "raquetes-beach-tennis" },
   { image: "assets/promo-acessorios.jpg", alt: "Raqueteira, bolas e acessórios ao lado da quadra", label: "Acessórios", title: "Tudo para o seu jogo", slug: "acessorios" },
 ];
