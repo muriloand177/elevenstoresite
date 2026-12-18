@@ -143,6 +143,12 @@ const stepper = (key, qty, label) => `
 
 /* ---------- Carrossel ---------- */
 
+function pauseIcon() {
+  return autoPlay
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"></path></svg>';
+}
+
 function heroHtml() {
   return `
     <section class="hero" aria-roledescription="carrossel" aria-label="Destaques da loja">
@@ -164,7 +170,7 @@ function heroHtml() {
       <button class="hero-arrow next" data-slide-step="1" aria-label="Próximo banner">›</button>
       <div class="hero-dots">
         ${SLIDES.map((_, i) => `<button data-slide="${i}" aria-label="Ir para o banner ${i + 1}"${i === 0 ? ' class="is-current"' : ""}></button>`).join("")}
-        <button class="pause" data-action="pause">${autoPlay ? "Pausar" : "Retomar"}</button>
+        <button class="pause" data-action="pause" aria-label="${autoPlay ? "Pausar carrossel" : "Retomar carrossel"}">${pauseIcon()}</button>
       </div>
     </section>`;
 }
@@ -676,7 +682,8 @@ document.addEventListener("click", (e) => {
   else if (d.action === "cart-close") setCartOpen(false);
   else if (d.action === "pause") {
     autoPlay = !autoPlay;
-    el.textContent = autoPlay ? "Pausar" : "Retomar";
+    el.innerHTML = pauseIcon();
+    el.setAttribute("aria-label", autoPlay ? "Pausar carrossel" : "Retomar carrossel");
     autoPlay ? startSlides() : stopSlides();
   } else if (d.add !== undefined) {
     const p = getProduct(d.add);

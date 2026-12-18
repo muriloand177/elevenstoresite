@@ -155,7 +155,9 @@ button, input, select, textarea { font: inherit; }
 .hero-dots { position: absolute; bottom: 1rem; left: 0; right: 0; z-index: 2; display: flex; justify-content: center; align-items: center; gap: 0.75rem; }
 .hero-dots button { width: 0.65rem; height: 0.65rem; padding: 0; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.6); cursor: pointer; }
 .hero-dots button.is-current { width: 2rem; background: var(--highlight); }
-.hero-dots .pause { width: auto; height: auto; padding: 0.25rem 0.6rem; background: rgb(255 255 255 / 0.85); color: var(--foreground); font-size: 0.75rem; font-weight: 600; }
+.hero-dots .pause { width: 1.75rem; height: 1.75rem; display: inline-flex; align-items: center; justify-content: center; background: rgb(255 255 255 / 0.85); color: var(--foreground); }
+.hero-dots .pause svg { width: 0.85rem; height: 0.85rem; fill: currentColor; }
+.hero-dots button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 3px; }
 
 /* Benefícios e campanhas */
 .benefits { display: grid; grid-template-columns: repeat(2, 1fr); justify-items: center; gap: 1.5rem 1rem; padding-block: 2rem; text-align: center; }
