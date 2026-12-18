@@ -4,6 +4,7 @@ import {
   parseSortOrder, replaceCatalog, searchProducts, sortProducts,
 } from "./data.js";
 import { fetchSupabaseCatalog } from "./catalogo-supabase.js";
+import { fetchSupabaseBanners } from "./banners-supabase.js";
 import {
   FREE_SHIPPING_FROM, MAX_INSTALLMENTS, PIX_DISCOUNT, SHOW_SHIPPING, isAmaRacket,
   formatBRL, pixPrice, installments, installmentOptions, discountPercent,
@@ -41,7 +42,8 @@ const PROMOS = [
   { image: "assets/promo-acessorios.jpg", alt: "Raqueteira, bolas e acessórios ao lado da quadra", label: "Acessórios", title: "Tudo para o seu jogo", slug: "acessorios" },
 ];
 
-const SLIDES = [
+// Slides fixos: fallback se o Supabase não trouxer banners válidos.
+let SLIDES = [
   { image: "assets/hero-padel.jpg", alt: "Jogador de padel saltando para um smash em quadra iluminada à noite", eyebrow: "Coleção 2026", title: "Seu jogo em outro nível", text: "Raquetes de padel em carbono para quem quer controle e potência.", cta: "Ver raquetes de padel", slug: "raquetes-de-padel" },
   { image: "assets/hero-beach.jpg", alt: "Jogadora de beach tennis mergulhando na areia para alcançar a bola", eyebrow: "Beach Tennis", title: "A areia é sua quadra", text: "Raquetes leves e precisas para dominar cada ponto.", cta: "Ver raquetes de beach tennis", slug: "raquetes-beach-tennis" },
   { image: "assets/hero-gear.jpg", alt: "Raquetes, bolas e overgrip sobre fundo azul escuro", eyebrow: "Ofertas", title: "Equipamento completo", text: "Raquetes e acessórios com 10% de desconto no Pix.", cta: "Ver ofertas", slug: "ofertas" },
@@ -166,9 +168,9 @@ function heroHtml() {
             </div>
           </div>`).join("")}
       </div>
-      <button class="hero-arrow prev" data-slide-step="-1" aria-label="Banner anterior">‹</button>
+      ${SLIDES.length > 1 ? `<button class="hero-arrow prev" data-slide-step="-1" aria-label="Banner anterior">‹</button>
       <button class="hero-arrow next" data-slide-step="1" aria-label="Próximo banner">›</button>
-      <div class="hero-dots">
+      <div class="hero-dots">` : `<div class="hero-dots" hidden>`}
         ${SLIDES.map((_, i) => `<button data-slide="${i}" aria-label="Ir para o banner ${i + 1}"${i === 0 ? ' class="is-current"' : ""}></button>`).join("")}
         <button class="pause" data-action="pause" aria-label="${autoPlay ? "Pausar carrossel" : "Retomar carrossel"}">${pauseIcon()}</button>
       </div>
@@ -774,4 +776,13 @@ fetchSupabaseCatalog().then((products) => {
   // os valores do carrinho são recalculados na hora do envio.
   if (document.activeElement?.closest("#checkout-form")) return;
   render(false);
+});
+
+/* Banners da gestão (Supabase): se vier pelo menos 1 válido, troca
+   o carrossel; senão ficam os slides fixos acima. */
+fetchSupabaseBanners().then((slides) => {
+  if (!slides) return;
+  SLIDES = slides;
+  slideIndex = 0;
+  if (currentRoute().parts.length === 0) render(false);
 });
