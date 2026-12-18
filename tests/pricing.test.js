@@ -29,3 +29,11 @@ test("pix aplica 10% com arredondamento", () => {
   assert.equal(pixPrice(100), 90);
   assert.equal(pixPrice(59.9), 53.91);
 });
+
+test("Amarela não é marca AMA", async () => {
+  const { isAmaRacket } = await import("../js/pricing.js");
+  assert.equal(isAmaRacket("Raquete Amarela"), false);
+  assert.equal(isAmaRacket("Camiseta Amarela AMA"), false);
+  assert.equal(isAmaRacket("Raquete Kronos 3K AMA"), true);
+  assert.equal(isAmaRacket("Proteo 2026 - Raquete AMA"), true);
+});

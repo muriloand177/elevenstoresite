@@ -15,6 +15,10 @@ import {
   refreshCart, removeItem, setQuantity, subscribe,
 } from "./cart.js";
 import { buildOrderMessage, whatsappHelpUrl, whatsappUrl } from "./whatsapp.js";
+import {
+  reserveProduct, releaseProduct, releaseAllReservations,
+  hasActiveReservation, renewReservations,
+} from "./reservas.js";
 
 const $ = (selector) => document.querySelector(selector);
 const esc = (value) =>
@@ -29,7 +33,7 @@ const drawer = $("#drawer");
 const TITLE = `${STORE.name} | Raquetes de Padel e Beach Tennis`;
 
 const BENEFITS = [
-  { title: `Pague em até ${MAX_INSTALLMENTS}x sem juros`, text: "no cartão de crédito" },
+  { title: "Parcele sem juros", text: "parcela mínima de R$ 100 · AMA até 12x" },
   ...(SHOW_SHIPPING ? [{ title: "Frete grátis para todo o Brasil", text: `em compras acima de ${formatBRL(FREE_SHIPPING_FROM)}` }] : []),
   { title: "Atendimento especializado", text: "via WhatsApp" },
   { title: "Sua compra segura", text: "direto com a loja oficial" },
@@ -283,6 +287,7 @@ function renderDrawer() {
            </li>`).join("")}
        </ul>
        <div class="drawer-foot">
+         ${hasActiveReservation() ? `<p class="pix-note">Reservado pra ti por 15 min</p>` : ""}
          <div class="row"><span>Subtotal</span><strong>${formatBRL(subtotal)}</strong></div>
          <p class="pix-note">${formatBRL(pixPrice(subtotal))} à vista no Pix</p>
          ${SHOW_SHIPPING ? `<p class="muted">${hasFreeShipping(subtotal)
@@ -537,6 +542,7 @@ function cartView() {
   return `
     <div class="container page">
       <h1 class="display-title">Seu pedido</h1>
+      ${hasActiveReservation() ? `<p class="muted">Reservado pra ti por 15 min — finalize pelo WhatsApp para garantir.</p>` : ""}
       <div class="checkout">
         <ul class="cart-list">
           ${lines.map((l) => `
@@ -653,11 +659,36 @@ function submitOrder(form) {
     return;
   }
   orderSent = true;
+  releaseAllReservations();
   clearCart();
   toast("Pedido enviado! Confira o WhatsApp.");
 }
 
-function addFromProductPage() {
+function cartQtyOf(slug) {
+  return getLines().filter((l) => l.slug === slug).reduce((s, l) => s + l.quantity, 0);
+}
+
+// Trava de estoque: antes de adicionar, reserva no Supabase (15 min).
+// Se outro cliente já reservou a última unidade, não adiciona além do
+// disponível. Sem a RPC no banco (SQL não rodado), segue como antes.
+async function addWithReservation(p, size, qty) {
+  const desired = cartQtyOf(p.slug) + qty;
+  const res = await reserveProduct(p, desired);
+  if (!res.ok) {
+    const canAdd = Math.max(0, (res.availableForYou ?? 0) - cartQtyOf(p.slug));
+    if (canAdd <= 0) {
+      toast("Última unidade reservada por outro cliente — tenta de novo em alguns minutos.");
+      return false;
+    }
+    addItem(p.slug, size, canAdd);
+    toast(`Só restam ${res.availableForYou} pra ti agora — adicionei ${canAdd}.`);
+    return true;
+  }
+  addItem(p.slug, size, qty);
+  return true;
+}
+
+async function addFromProductPage() {
   const p = getProduct(productChoice.slug);
   if (!p || p.available === false) return;
   if (p.sizes.length && !productChoice.size) {
@@ -665,9 +696,10 @@ function addFromProductPage() {
     if (err) err.hidden = false;
     return;
   }
-  addItem(p.slug, productChoice.size, productChoice.qty);
-  toast(`Adicionado ao carrinho: ${p.name}`);
-  setCartOpen(true);
+  if (await addWithReservation(p, productChoice.size, productChoice.qty)) {
+    toast(`Adicionado ao carrinho: ${p.name}`);
+    setCartOpen(true);
+  }
 }
 
 /* ---------- Eventos ---------- */
@@ -689,11 +721,29 @@ document.addEventListener("click", (e) => {
     autoPlay ? startSlides() : stopSlides();
   } else if (d.add !== undefined) {
     const p = getProduct(d.add);
-    if (p && addItem(d.add, null, 1)) toast(`Adicionado ao carrinho: ${p.name}`);
-  } else if (d.remove !== undefined) removeItem(d.remove);
-  else if (d.qty !== undefined) {
+    if (p) addWithReservation(p, null, 1).then((ok) => { if (ok) toast(`Adicionado ao carrinho: ${p.name}`); });
+  } else if (d.remove !== undefined) {
+    const line = getLines().find((l) => l.key === d.remove);
+    removeItem(d.remove);
+    if (line && cartQtyOf(line.slug) === 0) releaseProduct(line.product);
+    else if (line) reserveProduct(line.product, cartQtyOf(line.slug));
+  } else if (d.qty !== undefined) {
     const line = getLines().find((l) => l.key === d.qty);
-    if (line) setQuantity(d.qty, line.quantity + Number(d.delta));
+    if (line) {
+      const next = line.quantity + Number(d.delta);
+      if (Number(d.delta) > 0) {
+        // Aumentar quantidade também passa pela trava de estoque.
+        reserveProduct(line.product, cartQtyOf(line.slug) + Number(d.delta)).then((res) => {
+          if (res.ok) setQuantity(d.qty, next);
+          else toast("Última unidade reservada por outro cliente — tenta de novo em alguns minutos.");
+        });
+      } else {
+        setQuantity(d.qty, next);
+        const rest = cartQtyOf(line.slug);
+        if (rest > 0) reserveProduct(line.product, rest);
+        else releaseProduct(line.product);
+      }
+    }
   } else if (d.slide !== undefined) {
     showSlide(Number(d.slide));
     startSlides();
@@ -764,6 +814,8 @@ subscribe(() => {
   if (currentRoute().parts[0] === "carrinho") render(false);
 });
 window.addEventListener("hashchange", navigate);
+// Renova as reservas enquanto houver itens no carrinho (a cada 5 min).
+setInterval(() => renewReservations(getLines()), 5 * 60 * 1000);
 render(true);
 
 /* Catálogo da gestão (Supabase): a página já abriu com o catálogo de

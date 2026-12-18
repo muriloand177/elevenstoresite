@@ -16,8 +16,9 @@ export const pixPrice = (price) => round2(price * (1 - PIX_DISCOUNT));
 
 /** Raquete AMA pode parcelar em até 12x sem juros. */
 export function isAmaRacket(productName) {
-  const n = String(productName || "").toLowerCase();
-  return n.includes("ama") && (n.includes("raquete") || /kronos|medusa|proteo|ivory|athena/.test(n));
+  // Fronteira de palavra: "Amarela" NÃO é a marca AMA.
+  const n = String(productName || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /\bama\b/.test(n) && (/\braquete\b/.test(n) || /\b(kronos|medusa|proteo|ivory|athena)\b/.test(n));
 }
 
 /**

@@ -106,6 +106,7 @@ export function mapCatalogRow(row) {
   ];
 
   return {
+    supabaseId: Number(row.id) || null,
     slug,
     name,
     category,
