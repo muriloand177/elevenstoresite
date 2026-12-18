@@ -36,5 +36,16 @@ test("pix leva total com desconto e nome com apóstrofo intacto", () => {
 
 test("parcelas pedidas acima do permitido são limitadas", () => {
   const msg = buildOrderMessage([lines[1]], { ...customer, payment: "cartao", installments: 12 });
-  assert.match(msg, /em 9x/); // 299,80 / 30 = 9 parcelas no máximo
+  assert.match(msg, /em 2x/); // 299,80 com parcela mínima de R$ 100 = 2 parcelas no máximo
+});
+
+test("mensagem do pedido não mostra frete por enquanto", () => {
+  const msg = buildOrderMessage(lines, { ...customer, payment: "pix" });
+  assert.doesNotMatch(msg, /Frete/);
+});
+
+test("raquete AMA no pedido libera 12x", () => {
+  const ama = [{ slug: "kronos", name: "Raquete Kronos 3K AMA", size: null, quantity: 1, unitPrice: 2499 }];
+  const msg = buildOrderMessage(ama, { ...customer, payment: "cartao", installments: 12 });
+  assert.match(msg, /em 12x/);
 });

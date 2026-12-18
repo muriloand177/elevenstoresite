@@ -4,8 +4,8 @@ export const STORE = {
   description:
     "Raquetes, bolas, acessórios e vestuário para padel e beach tennis. Monte seu pedido e finalize pelo WhatsApp.",
   /** WhatsApp que recebe os pedidos, no formato internacional (só números). */
-  whatsappNumber: "5553991730616",
-  whatsappDisplay: "(53) 99173-0616",
+  whatsappNumber: "555381165082",
+  whatsappDisplay: "(53) 8116-5082",
 };
 
 export const CATEGORIES = [

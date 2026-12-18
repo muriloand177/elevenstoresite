@@ -11,10 +11,18 @@ test("parcelas somam exatamente o total", () => {
   }
 });
 
-test("respeita parcela mínima e teto de 12x", () => {
+test("respeita parcela mínima de R$ 100 e teto de 12x", () => {
   assert.equal(maxInstallments(59.9), 1);
+  assert.equal(maxInstallments(200), 2); // 2x de R$ 100
+  assert.equal(maxInstallments(350), 3);
   assert.equal(installments(1999).count, 12);
-  assert.equal(installmentsFor(100, 12).count, 3); // mínimo de R$ 30
+  assert.equal(installmentsFor(100, 12).count, 1);
+});
+
+test("raquete AMA parcela em até 12x sem juros", () => {
+  assert.equal(maxInstallments(1850, "Ivory Athena AMA"), 12);
+  assert.equal(installments(2499, "Raquete Kronos 3K AMA").count, 12);
+  assert.equal(maxInstallments(90, "Munhequeira AMA Sport"), 1); // não é raquete
 });
 
 test("pix aplica 10% com arredondamento", () => {

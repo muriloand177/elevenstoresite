@@ -1,6 +1,6 @@
 import { STORE } from "./data.js";
 import {
-  PIX_DISCOUNT, formatBRL, hasFreeShipping, installmentsFor, pixPrice, round2,
+  PIX_DISCOUNT, SHOW_SHIPPING, formatBRL, hasFreeShipping, installmentsFor, isAmaRacket, pixPrice, round2,
 } from "./pricing.js";
 
 export function buildOrderMessage(lines, customer) {
@@ -14,7 +14,8 @@ export function buildOrderMessage(lines, customer) {
   if (customer.payment === "pix") {
     paymentLine = `Pagamento: Pix (${Math.round(PIX_DISCOUNT * 100)}% de desconto): ${formatBRL(pixPrice(subtotal))}`;
   } else {
-    const plan = installmentsFor(subtotal, customer.installments ?? 1);
+    const amaLine = lines.find((l) => isAmaRacket(l.name));
+    const plan = installmentsFor(subtotal, customer.installments ?? 1, amaLine ? amaLine.name : "");
     paymentLine = plan.count === 1
       ? `Pagamento: cartão de crédito à vista: ${formatBRL(plan.total)}`
       : `Pagamento: cartão de crédito em ${plan.count}x de ${formatBRL(plan.value)} sem juros (total: ${formatBRL(plan.total)})`;
@@ -37,7 +38,7 @@ export function buildOrderMessage(lines, customer) {
     "",
     `Subtotal: ${formatBRL(subtotal)}`,
     paymentLine,
-    hasFreeShipping(subtotal) ? "Frete: grátis" : "Frete: a combinar",
+    ...(SHOW_SHIPPING ? [hasFreeShipping(subtotal) ? "Frete: grátis" : "Frete: a combinar"] : []),
     "Pedido sujeito à confirmação de estoque pela loja.",
   ];
   if (customer.notes.trim()) parts.push("", `Observações: ${customer.notes.trim()}`);

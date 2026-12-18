@@ -5,7 +5,7 @@ import {
 } from "./data.js";
 import { fetchSupabaseCatalog } from "./catalogo-supabase.js";
 import {
-  FREE_SHIPPING_FROM, MAX_INSTALLMENTS, PIX_DISCOUNT,
+  FREE_SHIPPING_FROM, MAX_INSTALLMENTS, PIX_DISCOUNT, SHOW_SHIPPING, isAmaRacket,
   formatBRL, pixPrice, installments, installmentOptions, discountPercent,
   hasFreeShipping, missingForFreeShipping, round2,
 } from "./pricing.js";
@@ -29,7 +29,7 @@ const TITLE = `${STORE.name} | Raquetes de Padel e Beach Tennis`;
 
 const BENEFITS = [
   { title: `Pague em até ${MAX_INSTALLMENTS}x sem juros`, text: "no cartão de crédito" },
-  { title: "Frete grátis para todo o Brasil", text: `em compras acima de ${formatBRL(FREE_SHIPPING_FROM)}` },
+  ...(SHOW_SHIPPING ? [{ title: "Frete grátis para todo o Brasil", text: `em compras acima de ${formatBRL(FREE_SHIPPING_FROM)}` }] : []),
   { title: "Atendimento especializado", text: "via WhatsApp" },
   { title: "Sua compra segura", text: "direto com a loja oficial" },
   { title: `Desconto de ${Math.round(PIX_DISCOUNT * 100)}%`, text: "para pagamentos via Pix" },
@@ -86,7 +86,7 @@ function toast(message) {
 /* ---------- Blocos reutilizáveis ---------- */
 
 function productCard(p) {
-  const parcel = installments(p.price);
+  const parcel = installments(p.price, p.name);
   const off = p.compareAt ? discountPercent(p.price, p.compareAt) : 0;
   const soldOut = p.available === false;
   const action = soldOut
@@ -277,9 +277,9 @@ function renderDrawer() {
        <div class="drawer-foot">
          <div class="row"><span>Subtotal</span><strong>${formatBRL(subtotal)}</strong></div>
          <p class="pix-note">${formatBRL(pixPrice(subtotal))} à vista no Pix</p>
-         <p class="muted">${hasFreeShipping(subtotal)
+         ${SHOW_SHIPPING ? `<p class="muted">${hasFreeShipping(subtotal)
            ? "Você ganhou frete grátis neste pedido."
-           : `Faltam ${formatBRL(missingForFreeShipping(subtotal))} para o frete grátis.`}</p>
+           : `Faltam ${formatBRL(missingForFreeShipping(subtotal))} para o frete grátis.`}</p>` : ""}
          <a class="btn btn-primary btn-block" href="#/carrinho" data-action="cart-close">Finalizar pedido</a>
          <button class="btn btn-ghost btn-block" data-action="cart-close">Continuar comprando</button>
        </div>`;
@@ -380,7 +380,7 @@ function productView(slug) {
   if (productChoice.slug !== slug) productChoice = { slug, size: null, qty: 1 };
   setPage(`${p.name} | ${STORE.name}`, p.summary);
 
-  const parcel = installments(p.price);
+  const parcel = installments(p.price, p.name);
   const off = p.compareAt ? discountPercent(p.price, p.compareAt) : 0;
   const related = PRODUCTS.filter((i) => i.slug !== p.slug && i.category === p.category)
     .concat(PRODUCTS.filter((i) => i.category !== p.category && i.bestseller))
@@ -432,7 +432,7 @@ function productView(slug) {
             Tirar dúvida pelo WhatsApp
           </a>
           <ul class="perks">
-            <li>Frete grátis em compras acima de ${formatBRL(FREE_SHIPPING_FROM)}</li>
+            ${SHOW_SHIPPING ? `<li>Frete grátis em compras acima de ${formatBRL(FREE_SHIPPING_FROM)}</li>` : ""}
             <li>Pagamento combinado pelo WhatsApp: Pix ou cartão</li>
             <li>Pedido confirmado pela loja conforme o estoque</li>
           </ul>
@@ -486,19 +486,20 @@ function totalsHtml() {
     <dl class="totals">
       <div><dt>Subtotal</dt><dd>${formatBRL(subtotal)}</dd></div>
       ${cartPayment === "pix" ? `<div class="pix-row"><dt>Desconto no Pix</dt><dd>- ${formatBRL(round2(subtotal - total))}</dd></div>` : ""}
-      <div>
+      ${SHOW_SHIPPING ? `<div>
         <dt>Frete</dt>
         <dd>${hasFreeShipping(subtotal)
           ? "Grátis"
           : `A combinar (faltam ${formatBRL(missingForFreeShipping(subtotal))} para grátis)`}</dd>
-      </div>
+      </div>` : ""}
       <div class="grand"><dt>Total</dt><dd>${formatBRL(total)}</dd></div>
     </dl>`;
 }
 
 function installmentFieldHtml() {
   if (cartPayment !== "cartao") return "";
-  const options = installmentOptions(getSubtotal())
+  const amaLine = getLines().find((l) => isAmaRacket(l.product.name));
+  const options = installmentOptions(getSubtotal(), amaLine ? amaLine.product.name : "")
     .map((o) => `<option value="${o.count}">${o.count}x de ${formatBRL(o.value)} sem juros</option>`)
     .join("");
   return `<label>Parcelas no cartão
